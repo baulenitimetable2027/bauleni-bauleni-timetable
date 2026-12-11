@@ -1,0 +1,258 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bauleni Secondary School Timetable</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f4f9;color:#202b3c}
+header{background:#12366b;color:white;padding:22px}
+header h1{margin:0;font-size:22px}
+header p{margin:7px 0 0;color:#dce8ff}
+nav{display:flex;gap:8px;flex-wrap:wrap;background:white;padding:12px}
+button{border:0;border-radius:6px;padding:11px 15px;background:#174b91;color:white;cursor:pointer}
+nav button{background:#e8eef8;color:#17365f}
+nav button.active{background:#174b91;color:white}
+main{padding:18px;max-width:1100px;margin:auto}
+.panel{background:white;padding:18px;border-radius:10px;margin-bottom:16px;box-shadow:0 2px 8px #0000000c}
+h2{margin-top:0;color:#17365f}
+input,select{padding:11px;border:1px solid #ccd4df;border-radius:6px;width:100%;margin:5px 0 12px}
+label{font-size:13px;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+table{border-collapse:collapse;width:100%;min-width:600px}
+th,td{padding:11px;border:1px solid #dce2eb;text-align:left}
+th{background:#eaf0f8}
+.tablewrap{overflow-x:auto}
+.notice{padding:12px;background:#edf4ff;border-radius:6px;margin:10px 0}
+.error{background:#fff0ef;color:#a52b22;padding:12px;border-radius:6px}
+.success{background:#e9f8ed;color:#17652c;padding:12px;border-radius:6px}
+.hidden{display:none}
+.small{font-size:13px;color:#68778a}
+.danger{background:#a52b22}
+footer{text-align:center;padding:20px;color:#667}
+</style>
+</head>
+<body>
+<header>
+<h1>BAULENI SECONDARY SCHOOL</h1>
+<p>Timetable Management System | Developed by KAYMAT Education & IT Services</p>
+</header>
+
+<nav>
+<button class="active" onclick="showPage('home',this)">Dashboard</button>
+<button onclick="showPage('teachers',this)">Teachers</button>
+<button onclick="showPage('subjects',this)">Subjects</button>
+<button onclick="showPage('classes',this)">Classes</button>
+<button onclick="showPage('lessons',this)">Timetable</button>
+<button onclick="showPage('view',this)">View Timetable</button>
+</nav>
+
+<main>
+<section id="home" class="page">
+<div class="panel">
+<h2>School Timetable Dashboard</h2>
+<p>Welcome to the Bauleni Secondary School timetable system.</p>
+<div class="grid">
+<div class="notice">Teachers: <strong id="teacherCount">0</strong></div>
+<div class="notice">Subjects: <strong id="subjectCount">0</strong></div>
+<div class="notice">Classes: <strong id="classCount">0</strong></div>
+<div class="notice">Lessons: <strong id="lessonCount">0</strong></div>
+</div>
+<p class="small">Start by registering teachers, subjects and classes. Then allocate lessons to periods.</p>
+</div>
+<div class="panel">
+<h2>Important</h2>
+<p>Check all allocations carefully. This starter version saves information in this browser only. It is not yet a shared school database or an automatic timetable generator.</p>
+</div>
+</section>
+
+<section id="teachers" class="page hidden">
+<div class="panel">
+<h2>Register a Teacher</h2>
+<label>Teacher's full name</label>
+<input id="teacherName" placeholder="Enter teacher's name">
+<label>Status</label>
+<select id="teacherStatus"><option>Active</option><option>On leave</option></select>
+<button onclick="addRecord('teachers','teacherName','teacherStatus')">Save Teacher</button>
+</div>
+<div class="panel"><h2>Teacher Records</h2><div id="teacherList"></div></div>
+</section>
+
+<section id="subjects" class="page hidden">
+<div class="panel">
+<h2>Add a Subject</h2>
+<input id="subjectName" placeholder="Enter subject name">
+<button onclick="addRecord('subjects','subjectName')">Save Subject</button>
+</div>
+<div class="panel"><h2>Subjects</h2><div id="subjectList"></div></div>
+</section>
+
+<section id="classes" class="page hidden">
+<div class="panel">
+<h2>Add a Class</h2>
+<input id="className" placeholder="Example: Form 1A">
+<button onclick="addRecord('classes','className')">Save Class</button>
+</div>
+<div class="panel"><h2>Classes</h2><div id="classList"></div></div>
+</section>
+
+<section id="lessons" class="page hidden">
+<div class="panel">
+<h2>Allocate a Lesson</h2>
+<label>Day</label>
+<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
+<label>Period</label>
+<select id="period"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+<label>Teacher</label><select id="lessonTeacher"></select>
+<label>Subject</label><select id="lessonSubject"></select>
+<label>Class</label><select id="lessonClass"></select>
+<button onclick="addLesson()">Save Lesson</button>
+<div id="lessonMessage"></div>
+</div>
+<div class="panel"><h2>Allocated Lessons</h2><div id="lessonList"></div></div>
+</section>
+
+<section id="view" class="page hidden">
+<div class="panel">
+<h2>View Timetable</h2>
+<label>Choose class</label>
+<select id="viewClass" onchange="renderTimetable()"></select>
+<div id="timetableView" class="tablewrap"></div>
+<button onclick="window.print()">Print Timetable</button>
+</div>
+</section>
+</main>
+
+<footer>Bauleni Secondary School | KAYMAT Education & IT Services</footer>
+
+<script>
+const days=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+const periods=[1,2,3,4,5,6,7,8];
+let data={teachers:[],subjects:[],classes:[],lessons:[]};
+
+try{
+const saved=localStorage.getItem('bauleniTimetable');
+if(saved)data=JSON.parse(saved);
+}catch(e){}
+
+function save(){
+localStorage.setItem('bauleniTimetable',JSON.stringify(data));
+renderAll();
+}
+
+function showPage(id,button){
+document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+button.classList.add('active');
+renderAll();
+}
+
+function addRecord(type,inputId,statusId){
+const input=document.getElementById(inputId);
+const name=input.value.trim();
+if(!name){alert('Please enter a name.');return;}
+if(data[type].some(x=>x.name.toLowerCase()===name.toLowerCase())){
+alert('This record already exists.');return;
+}
+const item={name};
+if(statusId)item.status=document.getElementById(statusId).value;
+data[type].push(item);
+input.value='';
+save();
+}
+
+function removeRecord(type,index){
+if(!confirm('Delete this record?'))return;
+data[type].splice(index,1);
+save();
+}
+
+function listHTML(type){
+if(!data[type].length)return '<p class="small">No records added yet.</p>';
+return '<div class="tablewrap"><table><tr><th>Name</th>'+
+(type==='teachers'?'<th>Status</th>':'')+'<th>Action</th></tr>'+
+data[type].map((x,i)=>'<tr><td>'+escapeHTML(x.name)+'</td>'+
+(type==='teachers'?'<td>'+x.status+'</td>':'')+
+'<td><button class="danger" onclick="removeRecord(\''+type+'\','+i+')">Delete</button></td></tr>').join('')+
+'</table></div>';
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fillSelect(id,items,placeholder){
+const el=document.getElementById(id);
+const previous=el.value;
+el.innerHTML='<option value="">'+placeholder+'</option>'+
+items.map((x,i)=>'<option value="'+i+'">'+escapeHTML(x.name)+'</option>').join('');
+if(previous!=='' && Number(previous)<items.length)el.value=previous;
+}
+
+function addLesson(){
+const teacher=data.teachers[document.getElementById('lessonTeacher').value];
+const subject=data.subjects[document.getElementById('lessonSubject').value];
+const schoolClass=data.classes[document.getElementById('lessonClass').value];
+const day=document.getElementById('day').value;
+const period=Number(document.getElementById('period').value);
+const message=document.getElementById('lessonMessage');
+
+if(!teacher||!subject||!schoolClass){
+message.innerHTML='<p class="error">Please add and select a teacher, subject and class.</p>';
+return;
+}
+if(teacher.status==='On leave'){
+message.innerHTML='<p class="error">This teacher is on leave and cannot be allocated.</p>';
+return;
+}
+const clash=data.lessons.find(x=>x.day===day&&x.period===period&&(x.teacher===teacher.name||x.className===schoolClass.name));
+if(clash){
+message.innerHTML='<p class="error">Clash detected! The teacher or class already has a lesson in this period.</p>';
+return;
+}
+data.lessons.push({day,period,teacher:teacher.name,subject:subject.name,className:schoolClass.name});
+message.innerHTML='<p class="success">Lesson allocated successfully.</p>';
+save();
+}
+
+function renderTimetable(){
+const chosen=document.getElementById('viewClass').value;
+const box=document.getElementById('timetableView');
+if(chosen===''){box.innerHTML='<p>Select a class to view its timetable.</p>';return;}
+const className=data.classes[chosen]?.name;
+if(!className){box.innerHTML='';return;}
+let html='<table><tr><th>Period</th>'+days.map(d=>'<th>'+d+'</th>').join('')+'</tr>';
+periods.forEach(p=>{
+html+='<tr><th>'+p+'</th>';
+days.forEach(d=>{
+const lesson=data.lessons.find(x=>x.className===className&&x.day===d&&x.period===p);
+html+='<td>'+(lesson?escapeHTML(lesson.subject)+'<br><span class="small">'+escapeHTML(lesson.teacher)+'</span>':'—')+'</td>';
+});
+html+='</tr>';
+});
+box.innerHTML=html+'</table>';
+}
+
+function renderAll(){
+document.getElementById('teacherCount').textContent=data.teachers.length;
+document.getElementById('subjectCount').textContent=data.subjects.length;
+document.getElementById('classCount').textContent=data.classes.length;
+document.getElementById('lessonCount').textContent=data.lessons.length;
+document.getElementById('teacherList').innerHTML=listHTML('teachers');
+document.getElementById('subjectList').innerHTML=listHTML('subjects');
+document.getElementById('classList').innerHTML=listHTML('classes');
+document.getElementById('lessonList').innerHTML=listHTML('lessons');
+fillSelect('lessonTeacher',data.teachers,'Choose teacher');
+fillSelect('lessonSubject',data.subjects,'Choose subject');
+fillSelect('lessonClass',data.classes,'Choose class');
+fillSelect('viewClass',data.classes,'Choose class');
+renderTimetable();
+}
+
+renderAll();
+</script>
+</body>
+</html>
