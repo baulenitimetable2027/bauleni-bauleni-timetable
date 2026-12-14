@@ -1,5 +1,4 @@
-
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -13,16 +12,17 @@ header h1{margin:0;font-size:22px}
 header p{margin:7px 0 0;color:#dce8ff}
 nav{display:flex;gap:8px;flex-wrap:wrap;background:white;padding:12px}
 button{border:0;border-radius:6px;padding:11px 15px;background:#174b91;color:white;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 nav button{background:#e8eef8;color:#17365f}
 nav button.active{background:#174b91;color:white}
-main{padding:18px;max-width:1100px;margin:auto}
+main{padding:18px;max-width:1200px;margin:auto}
 .panel{background:white;padding:18px;border-radius:10px;margin-bottom:16px;box-shadow:0 2px 8px #0000000c}
 h2{margin-top:0;color:#17365f}
 input,select{padding:11px;border:1px solid #ccd4df;border-radius:6px;width:100%;margin:5px 0 12px}
 label{font-size:13px;font-weight:bold}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-table{border-collapse:collapse;width:100%;min-width:600px}
-th,td{padding:11px;border:1px solid #dce2eb;text-align:left}
+table{border-collapse:collapse;width:100%;min-width:720px}
+th,td{padding:10px;border:1px solid #dce2eb;text-align:center;vertical-align:middle}
 th{background:#eaf0f8}
 .tablewrap{overflow-x:auto}
 .notice{padding:12px;background:#edf4ff;border-radius:6px;margin:10px 0}
@@ -31,24 +31,44 @@ th{background:#eaf0f8}
 .hidden{display:none}
 .small{font-size:13px;color:#68778a}
 .danger{background:#a52b22}
+.secondary{background:#52657e}
+.lesson-cell{background:#f3f7ff;min-width:125px}
+.lesson-subject{font-weight:bold;color:#17365f}
+.lesson-details{font-size:12px;color:#46566b;margin-top:5px}
+.double-tag{display:inline-block;background:#dce9ff;color:#17365f;border-radius:4px;padding:3px 6px;font-size:11px;margin-bottom:5px;font-weight:bold}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.toolbar button{margin:0}
 footer{text-align:center;padding:20px;color:#667}
+#backupPanel{position:fixed;bottom:12px;right:12px;z-index:9999;background:white;border:2px solid #17365d;border-radius:10px;padding:12px;width:230px;box-shadow:0 3px 12px #0003}
+#backupPanel strong{display:block;margin-bottom:9px;color:#17365d}
+#backupPanel button{width:100%;margin:4px 0}
+@media print{
+  header,nav,footer,.no-print,#backupPanel{display:none!important}
+  body{background:white}
+  main{padding:0;max-width:none}
+  .panel{box-shadow:none;border:0;padding:0}
+  .page{display:none!important}
+  .page.printing{display:block!important}
+  .tablewrap{overflow:visible}
+  table{min-width:0;width:100%;font-size:11px}
+  th,td{padding:6px}
+}
 </style>
 </head>
 <body>
 <header>
 <h1>BAULENI SECONDARY SCHOOL</h1>
-<p>Timetable Management System | Developed by KAYMAT Education & IT Services</p>
+<p>Timetable Management System | Developed by KAYMAT Education &amp; IT Services</p>
 </header>
-
-<nav>
+<nav class="no-print">
 <button class="active" onclick="showPage('home',this)">Dashboard</button>
 <button onclick="showPage('teachers',this)">Teachers</button>
 <button onclick="showPage('subjects',this)">Subjects</button>
 <button onclick="showPage('classes',this)">Classes</button>
-<button onclick="showPage('lessons',this)">Timetable</button>
-<button onclick="showPage('view',this)">View Timetable</button>
+<button onclick="showPage('lessons',this)">Timetable Allocations</button>
+<button onclick="showPage('teacherView',this)">Teacher Timetables</button>
+<button onclick="showPage('classView',this)">Class Timetables</button>
 </nav>
-
 <main>
 <section id="home" class="page">
 <div class="panel">
@@ -60,11 +80,11 @@ footer{text-align:center;padding:20px;color:#667}
 <div class="notice">Classes: <strong id="classCount">0</strong></div>
 <div class="notice">Lessons: <strong id="lessonCount">0</strong></div>
 </div>
-<p class="small">Start by registering teachers, subjects and classes. Then allocate lessons to periods.</p>
+<p class="small">Register teachers, subjects and classes, then allocate single or double lessons. Teacher and class timetables are generated from those allocations.</p>
 </div>
 <div class="panel">
 <h2>Important</h2>
-<p>Check all allocations carefully. This starter version saves information in this browser only. It is not yet a shared school database or an automatic timetable generator.</p>
+<p>Records are saved in this browser. Use Download Backup regularly to keep a copy and transfer records to another computer.</p>
 </div>
 </section>
 
@@ -101,31 +121,54 @@ footer{text-align:center;padding:20px;color:#667}
 <section id="lessons" class="page hidden">
 <div class="panel">
 <h2>Allocate a Lesson</h2>
-<label>Day</label>
-<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select>
-<label>Period</label>
-<select id="period"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
-<label>Teacher</label><select id="lessonTeacher"></select>
-<label>Subject</label><select id="lessonSubject"></select>
-<label>Class</label><select id="lessonClass"></select>
+<p class="small">Choose the first period of the lesson. For an 80-minute double lesson, select Double (for example, period 1 becomes 1–2).</p>
+<div class="grid">
+<div><label>Day</label><select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select></div>
+<div><label>Starting period</label><select id="period"></select></div>
+<div><label>Lesson length</label><select id="lessonLength"><option value="1">Single period</option><option value="2">Double period (two periods)</option></select></div>
+<div><label>Teacher</label><select id="lessonTeacher"></select></div>
+<div><label>Subject</label><select id="lessonSubject"></select></div>
+<div><label>Class</label><select id="lessonClass"></select></div>
+</div>
 <button onclick="addLesson()">Save Lesson</button>
 <div id="lessonMessage"></div>
 </div>
 <div class="panel"><h2>Allocated Lessons</h2><div id="lessonList"></div></div>
 </section>
 
-<section id="view" class="page hidden">
+<section id="teacherView" class="page hidden">
 <div class="panel">
-<h2>View Timetable</h2>
+<h2>Individual Teacher Timetable</h2>
+<label>Choose teacher</label>
+<select id="viewTeacher" onchange="renderTeacherTimetable()"></select>
+<div id="teacherTimetableView" class="tablewrap"></div>
+<div class="toolbar no-print">
+<button onclick="printCurrent('teacherView')">Print Teacher Timetable</button>
+</div>
+</div>
+</section>
+
+<section id="classView" class="page hidden">
+<div class="panel">
+<h2>Class Timetable</h2>
 <label>Choose class</label>
-<select id="viewClass" onchange="renderTimetable()"></select>
-<div id="timetableView" class="tablewrap"></div>
-<button onclick="window.print()">Print Timetable</button>
+<select id="viewClass" onchange="renderClassTimetable()"></select>
+<div id="classTimetableView" class="tablewrap"></div>
+<div class="toolbar no-print">
+<button onclick="printCurrent('classView')">Print Class Timetable</button>
+</div>
 </div>
 </section>
 </main>
+<footer>Bauleni Secondary School | KAYMAT Education &amp; IT Services</footer>
 
-<footer>Bauleni Secondary School | KAYMAT Education & IT Services</footer>
+<div id="backupPanel" class="no-print">
+<strong>Backup and Restore</strong>
+<button onclick="downloadBackup()">Download Backup</button>
+<button onclick="document.getElementById('backupFile').click()" style="background:#198754">Restore Backup</button>
+<input id="backupFile" type="file" accept=".json,application/json" style="display:none">
+<small class="small">Keep a backup copy of your school records.</small>
+</div>
 
 <script>
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday'];
@@ -133,128 +176,227 @@ const periods=[1,2,3,4,5,6,7,8];
 let data={teachers:[],subjects:[],classes:[],lessons:[]};
 
 try{
-const saved=localStorage.getItem('bauleniTimetable');
-if(saved)data=JSON.parse(saved);
-}catch(e){}
+  const saved=localStorage.getItem('bauleniTimetable');
+  if(saved){
+    const parsed=JSON.parse(saved);
+    data={
+      teachers:Array.isArray(parsed.teachers)?parsed.teachers:[],
+      subjects:Array.isArray(parsed.subjects)?parsed.subjects:[],
+      classes:Array.isArray(parsed.classes)?parsed.classes:[],
+      lessons:Array.isArray(parsed.lessons)?parsed.lessons:[]
+    };
+  }
+}catch(e){alert('The saved timetable data could not be read. Please keep your backup file safe.');}
 
 function save(){
-localStorage.setItem('bauleniTimetable',JSON.stringify(data));
-renderAll();
+  localStorage.setItem('bauleniTimetable',JSON.stringify(data));
+  renderAll();
 }
-
 function showPage(id,button){
-document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
-document.getElementById(id).classList.remove('hidden');
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-button.classList.add('active');
-renderAll();
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  button.classList.add('active');
+  renderAll();
 }
-
 function addRecord(type,inputId,statusId){
-const input=document.getElementById(inputId);
-const name=input.value.trim();
-if(!name){alert('Please enter a name.');return;}
-if(data[type].some(x=>x.name.toLowerCase()===name.toLowerCase())){
-alert('This record already exists.');return;
+  const input=document.getElementById(inputId);
+  const name=input.value.trim();
+  if(!name){alert('Please enter a name.');return;}
+  if(data[type].some(x=>x.name.toLowerCase()===name.toLowerCase())){
+    alert('This record already exists.');return;
+  }
+  const item={name};
+  if(statusId)item.status=document.getElementById(statusId).value;
+  data[type].push(item);
+  input.value='';
+  save();
 }
-const item={name};
-if(statusId)item.status=document.getElementById(statusId).value;
-data[type].push(item);
-input.value='';
-save();
-}
-
 function removeRecord(type,index){
-if(!confirm('Delete this record?'))return;
-data[type].splice(index,1);
-save();
+  if(!confirm('Delete this record?'))return;
+  data[type].splice(index,1);
+  save();
 }
-
+function removeLesson(index){
+  if(!confirm('Delete this lesson allocation?'))return;
+  data.lessons.splice(index,1);
+  save();
+}
 function listHTML(type){
-if(!data[type].length)return '<p class="small">No records added yet.</p>';
-return '<div class="tablewrap"><table><tr><th>Name</th>'+
-(type==='teachers'?'<th>Status</th>':'')+'<th>Action</th></tr>'+
-data[type].map((x,i)=>'<tr><td>'+escapeHTML(x.name)+'</td>'+
-(type==='teachers'?'<td>'+x.status+'</td>':'')+
-'<td><button class="danger" onclick="removeRecord(\''+type+'\','+i+')">Delete</button></td></tr>').join('')+
-'</table></div>';
+  if(!data[type].length)return '<p class="small">No records added yet.</p>';
+  return '<div class="tablewrap"><table><tr><th>Name</th>'+
+    (type==='teachers'?'<th>Status</th>':'')+'<th>Action</th></tr>'+
+    data[type].map((x,i)=>'<tr><td>'+escapeHTML(x.name)+'</td>'+
+    (type==='teachers'?'<td>'+escapeHTML(x.status||'Active')+'</td>':'')+
+    '<td><button class="danger" onclick="removeRecord(\''+type+'\','+i+')">Delete</button></td></tr>').join('')+
+    '</table></div>';
 }
-
 function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-
 function fillSelect(id,items,placeholder){
-const el=document.getElementById(id);
-const previous=el.value;
-el.innerHTML='<option value="">'+placeholder+'</option>'+
-items.map((x,i)=>'<option value="'+i+'">'+escapeHTML(x.name)+'</option>').join('');
-if(previous!=='' && Number(previous)<items.length)el.value=previous;
+  const el=document.getElementById(id);
+  const previous=el.value;
+  el.innerHTML='<option value="">'+placeholder+'</option>'+
+    items.map((x,i)=>'<option value="'+i+'">'+escapeHTML(x.name)+'</option>').join('');
+  if(previous!=='' && Number(previous)<items.length)el.value=previous;
 }
-
+function fillPeriodSelect(){
+  const el=document.getElementById('period');
+  const previous=el.value;
+  el.innerHTML=periods.map(p=>'<option value="'+p+'">'+p+'</option>').join('');
+  if(previous)el.value=previous;
+}
+function lessonDuration(lesson){return Number(lesson.duration)||1;}
+function lessonRange(lesson){
+  const start=Number(lesson.period);
+  const end=start+lessonDuration(lesson)-1;
+  return start===end?String(start):start+'–'+end;
+}
+function slotsFor(lesson){
+  const start=Number(lesson.period);
+  return Array.from({length:lessonDuration(lesson)},(_,i)=>start+i);
+}
 function addLesson(){
-const teacher=data.teachers[document.getElementById('lessonTeacher').value];
-const subject=data.subjects[document.getElementById('lessonSubject').value];
-const schoolClass=data.classes[document.getElementById('lessonClass').value];
-const day=document.getElementById('day').value;
-const period=Number(document.getElementById('period').value);
-const message=document.getElementById('lessonMessage');
-
-if(!teacher||!subject||!schoolClass){
-message.innerHTML='<p class="error">Please add and select a teacher, subject and class.</p>';
-return;
+  const teacher=data.teachers[document.getElementById('lessonTeacher').value];
+  const subject=data.subjects[document.getElementById('lessonSubject').value];
+  const schoolClass=data.classes[document.getElementById('lessonClass').value];
+  const day=document.getElementById('day').value;
+  const period=Number(document.getElementById('period').value);
+  const duration=Number(document.getElementById('lessonLength').value);
+  const message=document.getElementById('lessonMessage');
+  if(!teacher||!subject||!schoolClass){
+    message.innerHTML='<p class="error">Please add and select a teacher, subject and class.</p>';return;
+  }
+  if(teacher.status==='On leave'){
+    message.innerHTML='<p class="error">This teacher is on leave and cannot be allocated.</p>';return;
+  }
+  if(duration===2 && period>=8){
+    message.innerHTML='<p class="error">A double lesson must start no later than period 7 because it uses the following period too.</p>';return;
+  }
+  const requested=Array.from({length:duration},(_,i)=>period+i);
+  const clash=data.lessons.find(existing=>
+    existing.day===day &&
+    slotsFor(existing).some(slot=>requested.includes(slot)) &&
+    (existing.teacher===teacher.name || existing.className===schoolClass.name)
+  );
+  if(clash){
+    message.innerHTML='<p class="error">Clash detected! This teacher or class already has a lesson during one of these periods.</p>';return;
+  }
+  data.lessons.push({day,period,duration,teacher:teacher.name,subject:subject.name,className:schoolClass.name});
+  message.innerHTML='<p class="success">Lesson allocated successfully for period '+lessonRange({period,duration})+'.</p>';
+  save();
 }
-if(teacher.status==='On leave'){
-message.innerHTML='<p class="error">This teacher is on leave and cannot be allocated.</p>';
-return;
+function lessonsListHTML(){
+  if(!data.lessons.length)return '<p class="small">No lessons allocated yet.</p>';
+  return '<div class="tablewrap"><table><tr><th>Day</th><th>Period</th><th>Teacher</th><th>Subject</th><th>Class</th><th>Action</th></tr>'+
+    data.lessons.map((x,i)=>'<tr><td>'+escapeHTML(x.day)+'</td><td>'+lessonRange(x)+'</td><td>'+escapeHTML(x.teacher)+'</td><td>'+escapeHTML(x.subject)+'</td><td>'+escapeHTML(x.className)+'</td><td><button class="danger" onclick="removeLesson('+i+')">Delete</button></td></tr>').join('')+
+    '</table></div>';
 }
-const clash=data.lessons.find(x=>x.day===day&&x.period===period&&(x.teacher===teacher.name||x.className===schoolClass.name));
-if(clash){
-message.innerHTML='<p class="error">Clash detected! The teacher or class already has a lesson in this period.</p>';
-return;
+function makeWeeklyTable(personName,kind){
+  const matches=data.lessons.filter(x=>kind==='teacher'?x.teacher===personName:x.className===personName);
+  if(!matches.length)return '<p class="notice">No lessons have been allocated to this '+kind+' yet.</p>';
+  let html='<table><tr><th>Period</th>'+days.map(d=>'<th>'+d+'</th>').join('')+'</tr>';
+  for(const p of periods){
+    html+='<tr><th>'+p+'</th>';
+    for(const day of days){
+      const starting=matches.find(x=>x.day===day && Number(x.period)===p);
+      const coveringPrevious=matches.some(x=>x.day===day && Number(x.period)<p && slotsFor(x).includes(p));
+      if(coveringPrevious)continue;
+      if(starting){
+        const duration=lessonDuration(starting);
+        const rowspan=duration===2?2:1;
+        const details=kind==='teacher'?starting.className:starting.teacher;
+        html+='<td class="lesson-cell"'+(rowspan===2?' rowspan="2"':'')+'>'+
+          '<span class="double-tag">Period '+lessonRange(starting)+'</span><br>'+
+          '<span class="lesson-subject">'+escapeHTML(starting.subject)+'</span>'+
+          '<div class="lesson-details">'+escapeHTML(details)+'</div></td>';
+      }else{
+        html+='<td>—</td>';
+      }
+    }
+    html+='</tr>';
+  }
+  html+='</table>';
+  return html;
 }
-data.lessons.push({day,period,teacher:teacher.name,subject:subject.name,className:schoolClass.name});
-message.innerHTML='<p class="success">Lesson allocated successfully.</p>';
-save();
+function renderTeacherTimetable(){
+  const chosen=document.getElementById('viewTeacher').value;
+  const box=document.getElementById('teacherTimetableView');
+  if(chosen===''){box.innerHTML='<p>Select a teacher to view their weekly timetable.</p>';return;}
+  const teacher=data.teachers[Number(chosen)];
+  if(!teacher){box.innerHTML='';return;}
+  box.innerHTML='<h3>'+escapeHTML(teacher.name)+'</h3>'+makeWeeklyTable(teacher.name,'teacher');
 }
-
-function renderTimetable(){
-const chosen=document.getElementById('viewClass').value;
-const box=document.getElementById('timetableView');
-if(chosen===''){box.innerHTML='<p>Select a class to view its timetable.</p>';return;}
-const className=data.classes[chosen]?.name;
-if(!className){box.innerHTML='';return;}
-let html='<table><tr><th>Period</th>'+days.map(d=>'<th>'+d+'</th>').join('')+'</tr>';
-periods.forEach(p=>{
-html+='<tr><th>'+p+'</th>';
-days.forEach(d=>{
-const lesson=data.lessons.find(x=>x.className===className&&x.day===d&&x.period===p);
-html+='<td>'+(lesson?escapeHTML(lesson.subject)+'<br><span class="small">'+escapeHTML(lesson.teacher)+'</span>':'—')+'</td>';
-});
-html+='</tr>';
-});
-box.innerHTML=html+'</table>';
+function renderClassTimetable(){
+  const chosen=document.getElementById('viewClass').value;
+  const box=document.getElementById('classTimetableView');
+  if(chosen===''){box.innerHTML='<p>Select a class to view its weekly timetable.</p>';return;}
+  const schoolClass=data.classes[Number(chosen)];
+  if(!schoolClass){box.innerHTML='';return;}
+  box.innerHTML='<h3>'+escapeHTML(schoolClass.name)+'</h3>'+makeWeeklyTable(schoolClass.name,'class');
 }
-
+function printCurrent(sectionId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('printing'));
+  document.getElementById(sectionId).classList.add('printing');
+  window.print();
+  document.getElementById(sectionId).classList.remove('printing');
+}
 function renderAll(){
-document.getElementById('teacherCount').textContent=data.teachers.length;
-document.getElementById('subjectCount').textContent=data.subjects.length;
-document.getElementById('classCount').textContent=data.classes.length;
-document.getElementById('lessonCount').textContent=data.lessons.length;
-document.getElementById('teacherList').innerHTML=listHTML('teachers');
-document.getElementById('subjectList').innerHTML=listHTML('subjects');
-document.getElementById('classList').innerHTML=listHTML('classes');
-document.getElementById('lessonList').innerHTML=listHTML('lessons');
-fillSelect('lessonTeacher',data.teachers,'Choose teacher');
-fillSelect('lessonSubject',data.subjects,'Choose subject');
-fillSelect('lessonClass',data.classes,'Choose class');
-fillSelect('viewClass',data.classes,'Choose class');
-renderTimetable();
+  document.getElementById('teacherCount').textContent=data.teachers.length;
+  document.getElementById('subjectCount').textContent=data.subjects.length;
+  document.getElementById('classCount').textContent=data.classes.length;
+  document.getElementById('lessonCount').textContent=data.lessons.length;
+  document.getElementById('teacherList').innerHTML=listHTML('teachers');
+  document.getElementById('subjectList').innerHTML=listHTML('subjects');
+  document.getElementById('classList').innerHTML=listHTML('classes');
+  document.getElementById('lessonList').innerHTML=lessonsListHTML();
+  fillSelect('lessonTeacher',data.teachers,'Choose teacher');
+  fillSelect('lessonSubject',data.subjects,'Choose subject');
+  fillSelect('lessonClass',data.classes,'Choose class');
+  fillSelect('viewTeacher',data.teachers,'Choose teacher');
+  fillSelect('viewClass',data.classes,'Choose class');
+  fillPeriodSelect();
+  renderTeacherTimetable();
+  renderClassTimetable();
 }
-
+function downloadBackup(){
+  const backup={
+    app:'Bauleni Secondary School Timetable',
+    version:2,
+    createdAt:new Date().toISOString(),
+    storage:{bauleniTimetable:localStorage.getItem('bauleniTimetable')||JSON.stringify(data)}
+  };
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='Bauleni-Timetable-Backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+document.getElementById('backupFile').addEventListener('change',async function(){
+  const file=this.files[0];if(!file)return;
+  try{
+    const backup=JSON.parse(await file.text());
+    if(backup.app!=='Bauleni Secondary School Timetable'||!backup.storage||typeof backup.storage.bauleniTimetable!=='string'){
+      throw new Error('This is not a valid Bauleni timetable backup.');
+    }
+    const restored=JSON.parse(backup.storage.bauleniTimetable);
+    if(!restored||!Array.isArray(restored.teachers)||!Array.isArray(restored.subjects)||!Array.isArray(restored.classes)||!Array.isArray(restored.lessons)){
+      throw new Error('The backup does not contain the expected school records.');
+    }
+    if(!confirm('Restoring will replace the records currently saved on this computer. Continue?'))return;
+    localStorage.setItem('bauleniTimetable',JSON.stringify(restored));
+    alert('Backup restored successfully. The app will reload.');
+    location.reload();
+  }catch(error){alert('Restore failed: '+error.message);}
+  finally{this.value='';}
+});
 renderAll();
 </script>
- <script>
+
+<script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js")
@@ -263,156 +405,5 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
- 
-<script>
-(function () {
-  // Create the Backup and Restore panel
-  const panel = document.createElement("div");
-
-  panel.style.cssText = `
-    position: fixed;
-    bottom: 12px;
-    right: 12px;
-    z-index: 99999;
-    background: #ffffff;
-    border: 2px solid #17365d;
-    border-radius: 10px;
-    padding: 12px;
-    width: 230px;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.2);
-    font-family: Arial, sans-serif;
-    color: #17365d;
-  `;
-
-  panel.innerHTML = `
-    <strong style="display:block;margin-bottom:10px;">
-      Backup and Restore
-    </strong>
-
-    <button id="downloadBauleniBackup"
-      style="width:100%;padding:10px;margin-bottom:8px;
-      background:#17365d;color:white;border:0;border-radius:5px;
-      cursor:pointer;">
-      Download Backup
-    </button>
-
-    <button id="restoreBauleniBackup"
-      style="width:100%;padding:10px;
-      background:#198754;color:white;border:0;border-radius:5px;
-      cursor:pointer;">
-      Restore Backup
-    </button>
-
-    <input id="bauleniBackupFile" type="file"
-      accept=".json,application/json" style="display:none;">
-
-    <small style="display:block;margin-top:9px;color:#555;">
-      Save your school records and transfer them to another computer.
-    </small>
-  `;
-
-  document.body.appendChild(panel);
-
-  // DOWNLOAD BACKUP
-  document.getElementById("downloadBauleniBackup")
-    .addEventListener("click", function () {
-
-      const storage = {};
-
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        storage[key] = localStorage.getItem(key);
-      }
-
-      const backup = {
-        app: "Bauleni Secondary School Timetable",
-        version: 1,
-        createdAt: new Date().toISOString(),
-        storage: storage
-      };
-
-      const blob = new Blob(
-        [JSON.stringify(backup, null, 2)],
-        { type: "application/json" }
-      );
-
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-
-      link.href = url;
-      link.download =
-        "Bauleni-Timetable-Backup-" +
-        new Date().toISOString().slice(0, 10) + ".json";
-
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      setTimeout(function () {
-        URL.revokeObjectURL(url);
-      }, 1000);
-
-      alert("Your school records backup has been downloaded.");
-    });
-
-  // RESTORE BACKUP
-  const fileInput = document.getElementById("bauleniBackupFile");
-
-  document.getElementById("restoreBauleniBackup")
-    .addEventListener("click", function () {
-      fileInput.click();
-    });
-
-  fileInput.addEventListener("change", async function () {
-    const file = fileInput.files[0];
-
-    if (!file) return;
-
-    try {
-      const backup = JSON.parse(await file.text());
-
-      if (
-        backup.app !== "Bauleni Secondary School Timetable" ||
-        !backup.storage ||
-        typeof backup.storage !== "object" ||
-        Array.isArray(backup.storage)
-      ) {
-        throw new Error("This is not a valid Bauleni timetable backup.");
-      }
-
-      const confirmed = confirm(
-        "WARNING: Restoring this backup will replace the records " +
-        "currently saved on this computer. Continue only if you are sure."
-      );
-
-      if (!confirmed) {
-        fileInput.value = "";
-        return;
-      }
-
-      localStorage.clear();
-
-      Object.keys(backup.storage).forEach(function (key) {
-        if (typeof backup.storage[key] !== "string") {
-          throw new Error("The backup file contains invalid data.");
-        }
-
-        localStorage.setItem(key, backup.storage[key]);
-      });
-
-      alert("Backup restored successfully. The app will now reload.");
-
-      location.reload();
-
-    } catch (error) {
-      alert("Restore failed: " + error.message);
-    }
-
-    fileInput.value = "";
-  });
-
-})();
-</script>
 </body>
 </html>
-<!-- Bauleni Timetable 2027 -->
