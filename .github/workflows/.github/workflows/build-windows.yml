@@ -2,10 +2,10 @@
 name: Build Bauleni Windows Installer
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,6 +17,10 @@ jobs:
     steps:
       - name: Get project files
         uses: actions/checkout@v4
+        with:
+          repository: baulenitimetable2027/bauleni-bauleni-timetable
+          ref: main
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
