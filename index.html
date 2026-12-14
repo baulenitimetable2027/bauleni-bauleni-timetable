@@ -262,7 +262,157 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.error("Offline setup failed:", error));
   });
 }
-</script> 
+</script>
+ 
+<script>
+(function () {
+  // Create the Backup and Restore panel
+  const panel = document.createElement("div");
+
+  panel.style.cssText = `
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    z-index: 99999;
+    background: #ffffff;
+    border: 2px solid #17365d;
+    border-radius: 10px;
+    padding: 12px;
+    width: 230px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.2);
+    font-family: Arial, sans-serif;
+    color: #17365d;
+  `;
+
+  panel.innerHTML = `
+    <strong style="display:block;margin-bottom:10px;">
+      Backup and Restore
+    </strong>
+
+    <button id="downloadBauleniBackup"
+      style="width:100%;padding:10px;margin-bottom:8px;
+      background:#17365d;color:white;border:0;border-radius:5px;
+      cursor:pointer;">
+      Download Backup
+    </button>
+
+    <button id="restoreBauleniBackup"
+      style="width:100%;padding:10px;
+      background:#198754;color:white;border:0;border-radius:5px;
+      cursor:pointer;">
+      Restore Backup
+    </button>
+
+    <input id="bauleniBackupFile" type="file"
+      accept=".json,application/json" style="display:none;">
+
+    <small style="display:block;margin-top:9px;color:#555;">
+      Save your school records and transfer them to another computer.
+    </small>
+  `;
+
+  document.body.appendChild(panel);
+
+  // DOWNLOAD BACKUP
+  document.getElementById("downloadBauleniBackup")
+    .addEventListener("click", function () {
+
+      const storage = {};
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        storage[key] = localStorage.getItem(key);
+      }
+
+      const backup = {
+        app: "Bauleni Secondary School Timetable",
+        version: 1,
+        createdAt: new Date().toISOString(),
+        storage: storage
+      };
+
+      const blob = new Blob(
+        [JSON.stringify(backup, null, 2)],
+        { type: "application/json" }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download =
+        "Bauleni-Timetable-Backup-" +
+        new Date().toISOString().slice(0, 10) + ".json";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 1000);
+
+      alert("Your school records backup has been downloaded.");
+    });
+
+  // RESTORE BACKUP
+  const fileInput = document.getElementById("bauleniBackupFile");
+
+  document.getElementById("restoreBauleniBackup")
+    .addEventListener("click", function () {
+      fileInput.click();
+    });
+
+  fileInput.addEventListener("change", async function () {
+    const file = fileInput.files[0];
+
+    if (!file) return;
+
+    try {
+      const backup = JSON.parse(await file.text());
+
+      if (
+        backup.app !== "Bauleni Secondary School Timetable" ||
+        !backup.storage ||
+        typeof backup.storage !== "object" ||
+        Array.isArray(backup.storage)
+      ) {
+        throw new Error("This is not a valid Bauleni timetable backup.");
+      }
+
+      const confirmed = confirm(
+        "WARNING: Restoring this backup will replace the records " +
+        "currently saved on this computer. Continue only if you are sure."
+      );
+
+      if (!confirmed) {
+        fileInput.value = "";
+        return;
+      }
+
+      localStorage.clear();
+
+      Object.keys(backup.storage).forEach(function (key) {
+        if (typeof backup.storage[key] !== "string") {
+          throw new Error("The backup file contains invalid data.");
+        }
+
+        localStorage.setItem(key, backup.storage[key]);
+      });
+
+      alert("Backup restored successfully. The app will now reload.");
+
+      location.reload();
+
+    } catch (error) {
+      alert("Restore failed: " + error.message);
+    }
+
+    fileInput.value = "";
+  });
+
+})();
+</script>
 </body>
 </html>
 <!-- Bauleni Timetable 2027 -->
