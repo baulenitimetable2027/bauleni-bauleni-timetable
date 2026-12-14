@@ -1,5 +1,5 @@
 
-name: Build Bauleni Windows Installer
+name: Update Windows Installer
 
 on:
   workflow_dispatch:
@@ -12,33 +12,105 @@ permissions:
 
 jobs:
   build:
+    name: Build Bauleni Windows Installer
     runs-on: windows-latest
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout Bauleni project
+      - name: Download Bauleni project
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      - name: Check project files
+      - name: Confirm project files exist
+        shell: pwsh
         run: |
-          if (!(Test-Path "package.json")) { throw "package.json is missing" }
-          if (!(Test-Path "main.js")) { throw "main.js is missing" }
-          if (!(Test-Path "index.html")) { throw "index.html is missing" }
+          Write-Host "Checking Bauleni project files..."
 
-      - name: Install dependencies
-        run: npm install
+          $requiredFiles = @(
+            "package.json",
+            "main.js",
+            "index.html"
+          )
 
-      - name: Build Windows installer
+          foreach ($file in $requiredFiles) {
+            if (!(Test-Path $file)) {
+              Write-Error "Required file is missing: $file"
+              exit 1
+            }
+
+            Write-Host "Found: $file"
+          }
+
+      - name: Check package configuration
+        shell: pwsh
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+
+          if (!$package.main) {
+            throw "The main entry point is missing."
+          }
+
+          if (!$package.scripts.dist) {
+            throw "The dist build script is missing."
+          }
+
+          if (!$package.devDependencies.electron) {
+            throw "Electron is missing from devDependencies."
+          }
+
+          if (!$package.devDependencies.'electron-builder') {
+            throw "electron-builder is missing from devDependencies."
+          }
+
+          Write-Host "Package configuration looks correct."
+
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+        env:
+          CI: true
+
+      - name: Verify Electron installation
+        run: npx electron --version
+
+      - name: Verify electron-builder installation
+        run: npx electron-builder --version
+
+      - name: Build Bauleni Windows application
         run: npm run dist
+        env:
+          CI: true
 
-      - name: Upload Windows installer
+      - name: Check installer output
+        shell: pwsh
+        run: |
+          if (!(Test-Path "release")) {
+            throw "The release folder was not created."
+          }
+
+          $installers = Get-ChildItem -Path "release" -Filter "*.exe" -File
+
+          if ($installers.Count -eq 0) {
+            throw "No Windows installer was produced."
+          }
+
+          Write-Host "Windows installer successfully created."
+
+          foreach ($installer in $installers) {
+            Write-Host $installer.FullName
+            Write-Host "Size: $($installer.Length) bytes"
+          }
+
+      - name: Upload Bauleni Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: Bauleni-Timetable-Windows-Installer
           path: release/*.exe
           if-no-files-found: error
+          retention-days: 30
