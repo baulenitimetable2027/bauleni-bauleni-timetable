@@ -10,68 +10,70 @@ on:
 permissions:
   contents: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   build:
-    name: Build Bauleni Installer
+    name: Build Bauleni Timetable Installer
     runs-on: windows-latest
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Bauleni repository
         uses: actions/checkout@v4
         with:
-          repository: baulenitimetable2027/bauleni-bauleni-timetable
-          ref: refs/heads/main
           fetch-depth: 1
-          clean: true
-          persist-credentials: true
-          submodules: false
-          lfs: false
 
-      - name: Confirm checkout
-        shell: pwsh
-        run: |
-          Write-Host "Repository checkout completed."
-          Write-Host "Current directory:"
-          Get-Location
-          Write-Host "Project files:"
-          Get-ChildItem
-
-      - name: Set up Node.js
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Verify required files
+      - name: Check project files
         shell: pwsh
         run: |
-          $files = @("package.json", "main.js", "index.html")
-          foreach ($file in $files) {
+          $required = @(
+            "package.json",
+            "main.js",
+            "index.html"
+          )
+
+          foreach ($file in $required) {
             if (!(Test-Path $file)) {
-              throw "Missing required file: $file"
+              throw "Missing project file: $file"
             }
-            Write-Host "Verified $file"
+            Write-Host "Found $file"
           }
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+        env:
+          CI: true
 
-      - name: Verify Electron
+      - name: Check Electron
         run: npx electron --version
 
-      - name: Build installer
+      - name: Build Windows installer
         run: npm run dist
+        env:
+          CI: true
 
       - name: Verify installer
         shell: pwsh
         run: |
-          $installer = Get-ChildItem "release" -Filter "*.exe" -File
-          if (!$installer) {
-            throw "Windows installer was not created."
-          }
-          Write-Host "Installer created:"
-          $installer | ForEach-Object { Write-Host $_.FullName }
+          $files = Get-ChildItem "release" -Filter "*.exe" -File
 
-      - name: Upload installer
+          if ($files.Count -eq 0) {
+            throw "No Windows installer was generated."
+          }
+
+          $files | ForEach-Object {
+            Write-Host "Created: $($_.Name)"
+            Write-Host "Size: $($_.Length) bytes"
+          }
+
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: Bauleni-Timetable-Windows-Installer
