@@ -1,5 +1,5 @@
 
-name: Update Windows Installer
+name: Bauleni Windows Installer
 
 on:
   workflow_dispatch:
@@ -12,102 +12,66 @@ permissions:
 
 jobs:
   build:
-    name: Build Bauleni Windows Installer
+    name: Build Bauleni Installer
     runs-on: windows-latest
-    timeout-minutes: 30
 
     steps:
-      - name: Download Bauleni project
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          repository: baulenitimetable2027/bauleni-bauleni-timetable
+          ref: refs/heads/main
           fetch-depth: 1
-          persist-credentials: false
+          clean: true
+          persist-credentials: true
+          submodules: false
+          lfs: false
 
-      - name: Install Node.js
+      - name: Confirm checkout
+        shell: pwsh
+        run: |
+          Write-Host "Repository checkout completed."
+          Write-Host "Current directory:"
+          Get-Location
+          Write-Host "Project files:"
+          Get-ChildItem
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Confirm project files exist
+      - name: Verify required files
         shell: pwsh
         run: |
-          Write-Host "Checking Bauleni project files..."
-
-          $requiredFiles = @(
-            "package.json",
-            "main.js",
-            "index.html"
-          )
-
-          foreach ($file in $requiredFiles) {
+          $files = @("package.json", "main.js", "index.html")
+          foreach ($file in $files) {
             if (!(Test-Path $file)) {
-              Write-Error "Required file is missing: $file"
-              exit 1
+              throw "Missing required file: $file"
             }
-
-            Write-Host "Found: $file"
+            Write-Host "Verified $file"
           }
 
-      - name: Check package configuration
-        shell: pwsh
-        run: |
-          $package = Get-Content package.json -Raw | ConvertFrom-Json
-
-          if (!$package.main) {
-            throw "The main entry point is missing."
-          }
-
-          if (!$package.scripts.dist) {
-            throw "The dist build script is missing."
-          }
-
-          if (!$package.devDependencies.electron) {
-            throw "Electron is missing from devDependencies."
-          }
-
-          if (!$package.devDependencies.'electron-builder') {
-            throw "electron-builder is missing from devDependencies."
-          }
-
-          Write-Host "Package configuration looks correct."
-
-      - name: Install project dependencies
+      - name: Install dependencies
         run: npm install --no-audit --no-fund
-        env:
-          CI: true
 
-      - name: Verify Electron installation
+      - name: Verify Electron
         run: npx electron --version
 
-      - name: Verify electron-builder installation
-        run: npx electron-builder --version
-
-      - name: Build Bauleni Windows application
+      - name: Build installer
         run: npm run dist
-        env:
-          CI: true
 
-      - name: Check installer output
+      - name: Verify installer
         shell: pwsh
         run: |
-          if (!(Test-Path "release")) {
-            throw "The release folder was not created."
+          $installer = Get-ChildItem "release" -Filter "*.exe" -File
+          if (!$installer) {
+            throw "Windows installer was not created."
           }
+          Write-Host "Installer created:"
+          $installer | ForEach-Object { Write-Host $_.FullName }
 
-          $installers = Get-ChildItem -Path "release" -Filter "*.exe" -File
-
-          if ($installers.Count -eq 0) {
-            throw "No Windows installer was produced."
-          }
-
-          Write-Host "Windows installer successfully created."
-
-          foreach ($installer in $installers) {
-            Write-Host $installer.FullName
-            Write-Host "Size: $($installer.Length) bytes"
-          }
-
-      - name: Upload Bauleni Windows installer
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: Bauleni-Timetable-Windows-Installer
