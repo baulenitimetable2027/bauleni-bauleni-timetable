@@ -1,0 +1,34 @@
+{
+  "name": "bauleni-timetable",
+  "version": "1.0.0",
+  "description": "Bauleni Secondary School Timetable",
+  "main": "main.js",
+  "author": "Kaymat Education & IT Services",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.kaymat.baulenitimetable",
+    "productName": "Bauleni Timetable",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "index.html",
+      "main.js",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
